@@ -19,6 +19,7 @@
     --cta-hi: #388BFD;
     --mono: "SF Mono","IBM Plex Mono","Consolas","Menlo",ui-monospace,monospace;
     --sans: "Space Grotesk","Avenir Next",-apple-system,"Segoe UI",sans-serif;
+    --board-scale: 1;
   }
   *{box-sizing:border-box;}
   html,body{
@@ -40,9 +41,9 @@
     border-radius:16px;
     padding:18px;
     display:flex; flex-direction:column; gap:16px;
-    height:fit-content;
     box-shadow:0 2px 14px rgba(0,0,0,0.35);
   }
+  .panel-spacer{ flex:1 1 auto; min-height:8px; }
   @media (max-width: 880px){ .panel{ width:100%; } }
 
   .tabs{
@@ -164,7 +165,8 @@
   canvas{ width:100%; height:auto; display:block; }
 
   .float-win{
-    position:absolute; font-family:var(--mono); font-weight:700; font-size:15px;
+    position:absolute; font-family:var(--mono); font-weight:700;
+    font-size:max(10px, calc(15px * var(--board-scale)));
     pointer-events:none; transform:translate(-50%,-50%);
     animation:floatUp 900ms ease-out forwards;
   }
@@ -179,9 +181,10 @@
     padding:0 6.6%;
   }
   .bucket{
-    flex:1; min-width:0; text-align:center; padding:8px 2px;
-    border-radius:7px; font-family:var(--mono); font-weight:700;
-    font-size:11.5px; color:#E6EDF3; position:relative; overflow:hidden;
+    flex:1; min-width:0; text-align:center;
+    padding:calc(8px * var(--board-scale)) calc(2px * var(--board-scale));
+    border-radius:calc(7px * var(--board-scale)); font-family:var(--mono); font-weight:700;
+    font-size:max(8px, calc(11.5px * var(--board-scale))); color:#E6EDF3; position:relative; overflow:hidden;
     transition:transform .12s;
   }
   .bucket.hit{ transform:translateY(-3px) scale(1.05); }
@@ -199,8 +202,10 @@
   .history::-webkit-scrollbar{ height:4px; }
   .history::-webkit-scrollbar-thumb{ background:var(--border); border-radius:4px; }
   .hist-chip{
-    flex-shrink:0; font-family:var(--mono); font-size:11px; font-weight:700;
-    padding:4px 8px; border-radius:6px; color:#E6EDF3;
+    flex-shrink:0; font-family:var(--mono); font-weight:700;
+    font-size:max(8px, calc(11px * var(--board-scale)));
+    padding:calc(4px * var(--board-scale)) calc(8px * var(--board-scale));
+    border-radius:calc(6px * var(--board-scale)); color:#E6EDF3;
   }
 
   /* ---------- Win Probability Modal ---------- */
@@ -294,6 +299,8 @@
         </select>
       </div>
     </div>
+
+    <div class="panel-spacer"></div>
 
     <!-- Manual -->
     <div id="manualControls">
@@ -651,6 +658,13 @@
   const W = 760;
   const DPR = Math.min(window.devicePixelRatio || 1, 2);
 
+  function updateBoardScale(){
+    const renderedWidth = canvasArea.getBoundingClientRect().width;
+    if(renderedWidth <= 0) return;
+    const scale = renderedWidth / W;
+    document.documentElement.style.setProperty("--board-scale", scale.toFixed(4));
+  }
+
   function computeLayout(n){
     const marginX = 50;
     const available = W - marginX*2;
@@ -668,6 +682,7 @@
     renderStrip();
     if(probOverlay.classList.contains("open")) renderProbTable();
     layout = computeLayout(rows);
+    updateBoardScale();
 
     canvas.width = W * DPR;
     canvas.height = layout.H * DPR;
@@ -881,6 +896,12 @@
   updateBetUsd();
   rebuildBoard();
   requestAnimationFrame(loop);
+
+  if(window.ResizeObserver){
+    new ResizeObserver(updateBoardScale).observe(canvasArea);
+  } else {
+    window.addEventListener("resize", updateBoardScale);
+  }
 
 })();
 </script>
